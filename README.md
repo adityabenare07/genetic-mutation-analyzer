@@ -1,43 +1,46 @@
-# Genetic Mutation Analyzer
+# HBB Variant Atlas
 
-Can a single DNA letter change while the amino acid stays the same? This Python exercise compares three published variants at codon 7 of the human *HBB* gene. The result depends on which codon the change produces.
+**How much can a DNA position or a change in length tell us about a protein label?** This Python project compares 126 selected human *HBB* variants from NCBI ClinVar. It tests two common shortcuts against the published protein descriptions and traces each exception back to the original record.
 
-[Open the guided notebook in Google Colab](https://colab.research.google.com/github/adityabenare07/genetic-mutation-analyzer/blob/main/HBB_Mutation_Analyzer_Day1.ipynb) · [View the notebook on GitHub](./HBB_Mutation_Analyzer_Day1.ipynb)
+[Open the analysis in Colab](https://colab.research.google.com/github/adityabenare07/genetic-mutation-analyzer/blob/main/HBB_Analysis.ipynb) · [View the results table](./hbb_annotated.csv) · [Download the project](https://github.com/adityabenare07/genetic-mutation-analyzer/archive/refs/heads/main.zip)
 
-## One codon, three outcomes
+![Among 66 substitutions, 25 of the 28 synonymous changes occur at base three and three occur at base one.](./hbb_summary.svg)
 
-The reference codon is **GAG** on transcript `NM_000518.5`. Its three letters are at coding DNA positions 19, 20 and 21. Read each row independently against the reference. Bold letters mark the change.
+## Two findings
 
-| ClinVar record | 19 | 20 | 21 | DNA change | Amino acid | Effect |
-|:--|:--:|:--:|:--:|:--|:--|:--|
-| Reference | G | A | G | — | Glu | — |
-| [15333 · HbS](https://www.ncbi.nlm.nih.gov/clinvar/variation/15333/) | G | **T** | G | `c.20A>T` | Glu → Val | Missense |
-| [15126 · HbC](https://www.ncbi.nlm.nih.gov/clinvar/variation/15126/) | **A** | A | G | `c.19G>A` | Glu → Lys | Missense |
-| [933190](https://www.ncbi.nlm.nih.gov/clinvar/variation/933190/) | G | A | **A** | `c.21G>A` | Glu → Glu | Synonymous |
+**1. Codon position alone misses nine cases.** Among the 66 substitutions, a rule that labels only changes at base three as synonymous misses three first-base changes and incorrectly labels six third-base changes. The three first-base examples all retain leucine. See [c.85C>T](https://www.ncbi.nlm.nih.gov/clinvar/variation/879840/), [c.265C>T](https://www.ncbi.nlm.nih.gov/clinvar/variation/2828894/) and [c.274C>T](https://www.ncbi.nlm.nih.gov/clinvar/variation/439144/).
 
-**Why the last row matters**  
-GAG and GAA both encode glutamic acid (Glu). The DNA differs, yet the amino acid stays the same. The other two examples replace glutamic acid with valine (Val) or lysine (Lys).
+**2. Two duplications carry a stop label.** Of 45 changes whose net length is not divisible by three, 43 have a frameshift protein description. The other two, [c.129dup](https://www.ncbi.nlm.nih.gov/clinvar/variation/869297/) and [c.417dup](https://www.ncbi.nlm.nih.gov/clinvar/variation/869317/), have immediate stop descriptions. [HGVS guidance](https://hgvs-nomenclature.org/main/recommendations/protein/frameshift/) explains this convention. The report preserves both published labels and flags the rows for review.
 
-## Run locally
+## Explore the records
 
-The script and tests use only the Python standard library. With Python 3.9 or later, open a terminal in the project folder and run these commands.
+Open **HBB_Explorer.html** from the extracted ZIP in a browser. The dashboard works offline. Switch between DNA type and codon position, select a count to inspect its records, or search by ClinVar ID, DNA change or protein label. Export CSV saves every row matching the filters, across all pages. Source links open ClinVar online.
+
+The [analysis notebook](./HBB_Analysis.ipynb) uses pandas to verify coordinates and compare the two denominators. The [original three-record exercise](./HBB_Mutation_Analyzer_Day1.ipynb) and its [script](./hbb_analyzer.py) remain available for a shorter introduction.
+
+## Reproduce the analysis
+
+Use Python 3.10 or later. The command-line report and tests run offline with the standard library. Only the notebooks need pandas.
 
 ```bash
-python hbb_analyzer.py
+python atlas.py --out build
 python -m unittest -v
 ```
 
-To save the results as a CSV file, run `python hbb_analyzer.py --csv > report.csv`. The notebook includes the same examples and uses pandas for its table and filtering exercise.
+The first command rebuilds the [annotated CSV](./hbb_annotated.csv), [JSON summary](./summary.json), [chart](./hbb_summary.svg) and [offline explorer](./HBB_Explorer.html) in a new output folder. The tests compare regenerated outputs with the files in the repository and check that the three original records agree with the expanded analysis.
 
-## How the code works
+### Method
 
-1. [Read three records](./hbb_examples.csv) containing the ClinVar ID and alternate codon.
-2. [Compare each pair of letters](./hbb_analyzer.py) with `zip`. Start counting at 19 with `enumerate` so the output uses the correct coding DNA position.
-3. Look up the amino acids and classify the change as missense or synonymous.
-4. [Check the results](./test_hbb_analyzer.py) against the published examples. The tests also cover unsupported input, record IDs and CSV output.
+1. [Read the four source fields](./hbb_clinvar.csv) and check the schema, transcript version, ID format, coordinates and duplicate rows.
+2. [Parse supported HGVS descriptions](./atlas.py) for substitutions, deletions, duplications, insertions and deletion-insertions. For a deletion or duplication, count both endpoints. For an insertion, count the inserted bases only.
+3. For single-base substitutions, compute the within-codon position from the one-based DNA coordinate and check the codon number against the reported protein position. Leave this field blank for other DNA changes.
+4. Group the reported protein descriptions by notation. The protein indel group includes protein deletions, insertions, duplications and replacements. Compare the net length change with the reported label and retain review notes.
+5. [Check the data and outputs](./test_atlas.py), including malformed inputs, immediate stops, first-position synonymous changes and agreement with the introductory exercise.
 
-## Data and scope
+## Data and limits
 
-The alternate codons were reconstructed from the three ClinVar substitutions linked above. [Cook et al. (2013)](https://pubmed.ncbi.nlm.nih.gov/23297836/) describe the HbS and HbC codon changes. The records are bundled so a local run needs no network connection.
+The input is a fixed teaching sample assembled on 29 December 2026 from public [NCBI ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) records. The transcript is **NM_000518.5**. Each row contains one Variation ID, transcript, coding HGVS and protein HGVS. The annotated table links every ID to its source. The HbC coding label uses the NM_000518.5 transcript mapping in [record 15126](https://www.ncbi.nlm.nih.gov/clinvar/variation/15126/).
 
-This first version covers only the three listed substitutions at one codon. It does not analyze patient samples, estimate population frequencies, handle insertions or deletions, or provide a clinical interpretation.
+Searches targeted synonymous, missense, stop, frameshift, insertion and in-frame deletion descriptions, plus HbC, HbS and HbE. Selection required paired, supported coding and protein labels. The sample excludes ambiguous bases, start and stop codon changes, intronic changes and noncoding positions. Search terms influence the mix of records. Counts describe this sample only and cannot establish prevalence, disease risk or predictive performance.
+
+This is an annotation study. It does not call variants from reads, translate novel sequences, assess splicing or classify pathogenicity. The parser covers the notation used here and checks structural consistency. See [ClinVar's data use guidance](https://www.ncbi.nlm.nih.gov/clinvar/docs/maintenance_use/) for limitations.

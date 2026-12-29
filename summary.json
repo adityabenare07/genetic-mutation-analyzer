@@ -1,0 +1,37 @@
+{
+  "records": 126,
+  "dna_types": {
+    "Deletion": 21,
+    "Deletion-insertion": 3,
+    "Duplication": 33,
+    "Insertion": 3,
+    "Substitution": 66
+  },
+  "protein_labels": {
+    "Frameshift": 43,
+    "Missense": 35,
+    "Protein indel": 15,
+    "Stop gained": 5,
+    "Synonymous": 28
+  },
+  "substitutions_by_codon_base": {
+    "1": {
+      "Missense": 15,
+      "Stop gained": 2,
+      "Synonymous": 3
+    },
+    "2": {
+      "Missense": 15
+    },
+    "3": {
+      "Missense": 5,
+      "Stop gained": 1,
+      "Synonymous": 25
+    }
+  },
+  "non_triplet_changes": 45,
+  "review_ids": [
+    "869297",
+    "869317"
+  ]
+}
